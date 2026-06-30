@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CertForge run report</title>
+<style>
+:root{--bg:#faf9f5;--card:#ffffff;--ink:#1f1f1d;--mut:#6b6a64;--line:#e7e5dd;
+--ok:#2f7d32;--okbg:#e7f3e2;--bad:#b3261e;--badbg:#fbe9e7;--warn:#8a5a00;--warnbg:#faf0d7;--accent:#1d6e56}
+@media(prefers-color-scheme:dark){:root{--bg:#1a1a18;--card:#242422;--ink:#ecebe3;--mut:#a3a299;
+--line:#37372f;--ok:#7fc47f;--okbg:#1e3a1e;--bad:#e88;--badbg:#3a1e1e;--warn:#e0b050;--warnbg:#3a2f10;--accent:#5dcaa5}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);
+font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;line-height:1.5;padding:28px}
+.wrap{max-width:920px;margin:0 auto}
+header{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;margin-bottom:22px;
+border-bottom:1px solid var(--line);padding-bottom:16px}
+h1{font-size:19px;font-weight:600;margin:0}
+.sub{font-size:12.5px;color:var(--mut);margin-top:4px}
+.badge{font-size:13px;font-weight:600;padding:6px 14px;border-radius:20px;white-space:nowrap}
+.badge.ok{background:var(--okbg);color:var(--ok)}.badge.bad{background:var(--badbg);color:var(--bad)}
+.badge.warn{background:var(--warnbg);color:var(--warn)}
+.metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:18px}
+.metric{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.metric.ok{background:var(--okbg);border-color:transparent}.metric.bad{background:var(--badbg);border-color:transparent}
+.metric.warn{background:var(--warnbg);border-color:transparent}
+.ml{font-size:12px;color:var(--mut)}.metric.ok .ml{color:var(--ok)}.metric.bad .ml{color:var(--bad)}.metric.warn .ml{color:var(--warn)}
+.mv{font-size:21px;font-weight:600;margin-top:3px}.metric.ok .mv{color:var(--ok)}.metric.bad .mv{color:var(--bad)}.metric.warn .mv{color:var(--warn)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.card h3{font-size:14px;font-weight:600;margin:0 0 10px;color:var(--accent)}
+.row{display:flex;justify-content:space-between;gap:14px;padding:3px 0;font-size:12.5px;border-bottom:1px solid var(--line)}
+.row:last-child{border-bottom:none}
+.k{color:var(--mut);white-space:nowrap}.v{text-align:right;word-break:break-word}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:11.5px}
+table.chain{width:100%;border-collapse:collapse;font-size:12px}
+table.chain th{text-align:left;color:var(--mut);font-weight:500;padding:3px 6px;border-bottom:1px solid var(--line)}
+table.chain td{padding:4px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+footer{margin-top:22px;font-size:11.5px;color:var(--mut);text-align:center}
+</style></head><body><div class="wrap">
+<header><div><h1>CertForge &middot; run report</h1>
+<div class="sub">PsypherLabs &middot; v1.0.0 &middot; xfile &middot; 2026-06-30T10:35:20Z<br>artifacts: /home/chris/Documents/cert/ctf-tls-toolkit/weak_lab/ca_attack_target.lab.local_1782813887</div></div>
+<span class="badge ok">SUCCESS</span></header>
+<div class="metrics"><div class="metric ok"><div class="ml">outcome</div><div class="mv">SUCCESS</div></div><div class="metric neutral"><div class="ml">attack used</div><div class="mv">fermat</div></div><div class="metric ok"><div class="ml">key matches CA</div><div class="mv">yes</div></div></div>
+<div class="grid"><div class='card'><h3>Certificate authority attacked</h3><div class="row"><span class="k">file</span><span class="v mono">root_ca.pem</span></div><div class="row"><span class="k">subject</span><span class="v">CN=Weak Lab Root CA,OU=PKI,O=Weak Lab,C=XX</span></div><div class="row"><span class="k">issuer</span><span class="v">CN=Weak Lab Root CA,OU=PKI,O=Weak Lab,C=XX</span></div><div class="row"><span class="k">self-signed</span><span class="v">yes</span></div><div class="row"><span class="k">key</span><span class="v">rsaEncryption 1024 bit</span></div><div class="row"><span class="k">serial</span><span class="v mono">18FD729154EF0606AC9978BDD6DE074A314A114C</span></div><div class="row"><span class="k">valid</span><span class="v">2026-06-30T10:01:47Z  to  2036-06-27T10:01:47Z</span></div><div class="row"><span class="k">SHA-256</span><span class="v mono">77:96:45:0B:B2:B3:66:9A:97:EE:BE:05:04:95:78:AE:31:9E:B1:F0:77:57:C2:EB:08:71:E7:C4:15:53:35:FB</span></div></div><div class='card'><h3>Key recovery</h3><div class="row"><span class="k">engine</span><span class="v">offline</span></div><div class="row"><span class="k">attack</span><span class="v">fermat</span></div><div class="row"><span class="k">recovered key</span><span class="v mono">root_ca_priv.pem</span></div><div class="row"><span class="k">key size</span><span class="v">1024 bit</span></div><div class="row"><span class="k">matches CA public key</span><span class="v" style="color:var(--ok)">yes</span></div></div><div class='card'><h3>Forged client certificate</h3><div class="row"><span class="k">file</span><span class="v mono">myclient.crt</span></div><div class="row"><span class="k">subject</span><span class="v">CN=target.lab.local,OU=RedTeam,O=CTF Client,L=Lab,ST=CTF,C=XX</span></div><div class="row"><span class="k">issuer</span><span class="v">CN=Weak Lab Root CA,OU=PKI,O=Weak Lab,C=XX</span></div><div class="row"><span class="k">serial</span><span class="v mono">2A7F3A36FDA38753A5D54732C4474EFC99BD4410</span></div><div class="row"><span class="k">key</span><span class="v">rsaEncryption 2048 bit</span></div><div class="row"><span class="k">CA:FALSE</span><span class="v">yes</span></div><div class="row"><span class="k">ext key usage</span><span class="v">clientAuth</span></div><div class="row"><span class="k">SAN</span><span class="v">target.lab.local</span></div><div class="row"><span class="k">verifies against CA</span><span class="v" style="color:var(--ok)">yes</span></div><div class="row"><span class="k">key matches cert</span><span class="v" style="color:var(--ok)">yes</span></div><div class="row"><span class="k">SHA-256</span><span class="v mono">47:77:02:F4:09:EA:6A:82:2B:F2:F1:A1:03:23:90:39:EE:3B:CD:08:17:00:7E:AA:D6:C5:57:C3:FE:D6:F7:F6</span></div></div><div class='card'><h3>Certificate chain</h3><table class='chain'><tr><th>role</th><th>key</th><th>subject</th></tr><tr><td>leaf</td><td>2048 bit</td><td class='mono'>CN=target.lab.local,O=Weak Lab,C=XX</td></tr><tr><td>intermediate</td><td>2048 bit</td><td class='mono'>CN=Weak Lab Intermediate CA,OU=PKI,O=Weak Lab,C=XX</td></tr><tr><td>root CA</td><td>1024 bit</td><td class='mono'>CN=Weak Lab Root CA,OU=PKI,O=Weak Lab,C=XX</td></tr></table></div></div>
+<footer>Lab / CTF use only. Recovery succeeds only against deliberately weak keys.</footer>
+</div></body></html>
