@@ -1,144 +1,210 @@
-# CertForge — by PsypherLabs
+<h1 align="center">CertForge</h1>
 
-*A weak-CA → forged-client-certificate toolkit for CTFs and labs.*
+<p align="center">
+  <strong>Recover deliberately-weak certificate-authority keys and forge mutual-TLS client certificates.</strong><br>
+  A hands-on toolkit and teaching lab for the weak-PKI failure class — built for CTFs and authorised testing.
+</p>
 
-A menu-driven toolkit for the classic "weak CA → forge a client certificate →
-authenticate over mTLS" exercise, plus a self-contained lab so you can practise
-end-to-end with **no live target**.
+<p align="center">
+  <img src="https://img.shields.io/badge/use-LAB%20%2F%20CTF%20ONLY-c0392b" alt="Lab/CTF only">
+  <img src="https://img.shields.io/badge/shell-bash-4EAA25" alt="bash">
+  <img src="https://img.shields.io/badge/python-3.8%2B-3776AB" alt="python">
+  <img src="https://img.shields.io/badge/openssl-1.1.1%2B%20%7C%203.x-721412" alt="openssl">
+  <img src="https://img.shields.io/badge/tests-115%20passing-2f7d32" alt="tests passing">
+</p>
 
-> **Lab / CTF use only.** Every key-recovery attack here only succeeds against a
-> *deliberately weak* RSA key (close primes, ROCA/CVE-2017-15361, reused primes
-> across certs, tiny private exponent, etc.). None of them factor a properly
-> generated CA key — verified empirically: Fermat returns nothing against a
-> normal 2048-bit key. Use only on systems you own or are explicitly authorised
-> to test.
+<p align="center">
+  <img src="images/banner.jpg" width="760" alt="CertForge launch — banner and main menu">
+</p>
 
-## Layout
+> [!WARNING]
+> **LAB / CTF USE ONLY.** Every attack here is gated on a *planted* cryptographic weakness.
+> Against a properly generated key it produces nothing — the bundled test suite explicitly
+> verifies the engine **fails** on a real 2048-bit key. CertForge is built to teach how weak
+> PKI fails, not to break real systems. Use it only on infrastructure you own or are
+> explicitly authorised to test.
+
+---
+
+## What it is
+
+CertForge walks the full **mutual-TLS bypass** end to end. It takes a certificate authority's
+certificate, **recovers the CA private key by factoring it** (only possible against weak keys),
+**forges a client certificate** signed as that CA, and uses it to authenticate to a server that
+demands client certificates.
 
 ```
-.
-├── toolkit.sh            # main menu-driven tool (shows the PsypherLabs banner)
-├── offline_dry_run.sh    # run the full flow offline against the lab certs
-├── lib/
-│   ├── attacks.sh        # the attack catalogue + dropdown picker (sourced)
-│   └── banner.sh         # PsypherLabs ANSI startup banner (sourced)
-├── lab/
-│   └── make_weak_lab.sh  # builds a weak-CA lab + chain.pem (shreds the root key)
-└── tools/
-    ├── rsa_recover.py    # transparent offline engine: fermat/smallq/rho/p-1/wiener/batch-GCD
-    ├── fermat_attack.py  # minimal zero-dependency Fermat factoriser
-    └── banner.py         # the same banner in Python/rich (for a Python front-end)
+   CA certificate ──► recover CA private key ──► forge client cert ──► open the mTLS door
+    (public)           (factor the weak key)      (sign as the CA)      (server accepts → HTTP 200)
 ```
 
-## How the math is organised
+Why it's safe: recovery only works against keys with a known structural flaw — close primes,
+a tiny private exponent, shared primes, ROCA. A normal random 2048-bit key has none of these,
+so the attacks run to their bound and return nothing. The weakness in the practice lab is
+*planted on purpose*; remove it and the tool is inert.
 
-The toolkit drives the full **RsaCtfTool** (all 58 attacks) for key recovery —
-that's where the heavy/specialised mathematics lives (ROCA, ECM, the sieves,
-Boneh-Durfee, …), and reimplementing it would be strictly worse than calling the
-maintained tool. When RsaCtfTool isn't present, the toolkit falls back to
-`tools/rsa_recover.py`, a from-scratch, fully-commented engine that implements
-the classic **key-recovery** attacks so you can read exactly how they work:
+---
 
-| attack        | weakness it needs                         |
-|---------------|-------------------------------------------|
-| `smallq`      | one prime is tiny (trial division)        |
-| `fermat`      | p and q are close (difference of squares) |
-| `pollard_p_1` | p−1 is smooth (Pollard p−1)               |
-| `pollard_rho` | a factor is small-ish (Brent's rho)       |
-| `wiener`      | d is tiny, d < n^0.25 (continued fractions)|
-| `batch_gcd`   | two moduli share a prime (broken RNG)     |
+## Quick start
 
 ```bash
-python3 tools/rsa_recover.py --selftest                       # build weak keys, verify each attack
-python3 tools/rsa_recover.py --publickey pub.pem --attack all # single key
-python3 tools/rsa_recover.py --batch-gcd k1.pem k2.pem k3.pem # find keys sharing a prime
+git clone https://github.com/dreamsudo/CertForge.git
+cd CertForge
+
+# dependencies (Kali / externally-managed Python)
+pip install --break-system-packages cryptography sympy
+
+# build the deliberately-weak practice lab (a full CA chain you can attack safely)
+./lab/make_weak_lab.sh weak_lab
+
+# launch the toolkit FROM INSIDE the lab, so it can see the CA certs
+cd weak_lab
+../toolkit.sh
 ```
 
-Specialised attacks (`roca`, `ecm`, `qs`/`siqs`, `boneh_durfee`, …) are
-intentionally **not** reimplemented here — select them in the dropdown and the
-toolkit hands them to RsaCtfTool.
+In the menu, type one key per line:
 
-## Quick start (offline, no target, no RsaCtfTool needed)
+1. `s` then `1` — selects the **fermat** attack (the lab's planted weakness is close primes)
+2. `c` then `target.lab.local` then `443` — recovers the CA key and forges the cert
+
+You'll see **`myclient.crt: OK`** — you've recovered the weak CA's private key and forged a
+client certificate that the CA trusts. That's the whole attack, offline, in two steps.
+
+> [!TIP]
+> New here? Read the **[Pocket Manual](POCKET_MANUAL.md)** — it has both recipes (offline and
+> live) keystroke-by-keystroke and the three usual gotchas.
+
+---
+
+## See it in action
+
+**The full live flow** (`[b]`) — fetch a running server's certificate chain, identify and
+recover its weak root, forge a client certificate, and complete the mutual-TLS handshake:
+
+<p align="center">
+  <img src="images/running.jpg" width="820" alt="CertForge live flow: fetch chain, recover root key, forge client cert, mTLS handshake">
+</p>
+
+**The run report** — the add-on reporter turns any run into a self-contained HTML panel (and a
+SIEM-ready JSON line). Every field shown is *independently re-verified* by the reporter, so it
+doubles as an external check on the run:
+
+<p align="center">
+  <img src="images/cert_visual.jpg" width="820" alt="CertForge HTML run report showing SUCCESS, recovered key, and forged certificate details">
+</p>
+
+---
+
+## How it works
+
+Every run is the same five stages, whether driven live or offline:
+
+1. **Obtain the chain** — fetched off a live TLS connection (`[b]`) or read from local files (`[c]`).
+2. **Identify the CA** — the self-signed certificate (subject == issuer) is the root trust anchor.
+3. **Recover the private key** — the selected attack factors the public modulus `n` into `p · q`,
+   then rebuilds the private exponent. Milliseconds against the weak lab root; nothing against a real key.
+4. **Forge a client certificate** — a fresh client key is signed with the *recovered* CA key,
+   stamped with a client-auth EKU and `CA:FALSE`, so it verifies exactly like a legitimate cert.
+5. **Verify and use** — checked with `openssl verify`, then presented to the mTLS server (→ HTTP 200).
+
+---
+
+## The menu
+
+| Key | Does | You give it | Outcome |
+|-----|------|-------------|---------|
+| `s` | choose recovery attack(s) | a number, a name, several, or `all` | sets which math is tried |
+| `l` | list the attack catalogue | — | reference only |
+| `b` | **live** full flow | host + port of a running server | fetch → recover → forge → mTLS test |
+| `c` | **offline** forge | host + port (port is a test step) | recover → forge from local CA certs |
+| `a` | scan / clean artifacts | `none`, `all`, or `1 3 5` | lists, optionally deletes |
+| `q` | quit | — | — |
+
+Run the toolkit from inside the directory holding the CA certs (the lab dir), and run any test
+server in a **separate terminal** — the menu only takes single letters.
+
+---
+
+## The attack catalogue
+
+CertForge ships a catalogue of **58** named factoring techniques — Fermat and the close-prime
+family, Pollard rho / p−1, Williams p+1, ECM, the quadratic sieves, Wiener and Boneh–Durfee for
+small private exponents, batch-GCD for shared primes, ROCA, and more — grouped by the weakness
+each one exploits. A `*` marks the **46** that recover a key from the public key alone (the ones
+that can drive a forge).
+
+<p align="center">
+  <img src="images/attacks.jpg" width="820" alt="CertForge attack catalogue: close-prime and general factoring families">
+</p>
+
+The bundled offline engine (`tools/rsa_recover.py`) implements six of these — enough for the lab
+and the most instructive cases. Installing [RsaCtfTool](https://github.com/RsaCtfTool/RsaCtfTool)
+and exporting `RSACTFTOOL` unlocks the full set; the toolkit uses it automatically when present.
+The cryptography behind every attack is explained in the Full Manual.
+
+---
+
+## Reporting
 
 ```bash
-./lab/make_weak_lab.sh weak_lab   # creates weak_lab/chain.pem; the root key is shredded
-./offline_dry_run.sh weak_lab     # split → identify → Fermat-recover → forge → verify
+# after any run, turn the artifacts into an HTML panel + a JSON-Lines record
+python3 certforge_report.py weak_lab --attack fermat --open
 ```
 
-You should see `myclient.crt: OK` and a forged client cert issued by the lab's
-"Weak Lab Root CA".
+`--open` shows the HTML in your browser; every run also **appends one JSON object** to
+`certforge-results.jsonl`, so the file becomes a running log you can `tail -f` into Splunk/ELK or
+`jq` over. Add `--mtls 127.0.0.1:24443` to record a live test, or `--log run.log` to mine a
+captured run. Full options are in the Full Manual.
 
-## Using the full toolkit
+---
 
-```bash
-./toolkit.sh
+## Documentation
+
+- **[Pocket Manual](POCKET_MANUAL.md)** — quick start, the two recipes, and common gotchas. Start here.
+- **[Full Manual](FULL_MANUAL.md)** — every capability in depth, the complete attack catalogue, the
+  reporter's JSON schema, the test suite, *and* the cryptography behind each attack. It doubles as
+  courseware — read it to understand *why* each technique works and why none of it touches a real key.
+
+---
+
+## Requirements
+
+| Need | Why | Notes |
+|------|-----|-------|
+| `bash`, `openssl`, `python3` | the toolkit, certs, and recovery engine | OpenSSL 1.1.1+/3.x, Python 3.8+ |
+| `cryptography`, `sympy` (pip) | key generation + number theory | `pip install --break-system-packages …` on Kali |
+| `fzf` *(optional)* | nicer attack picker | falls back to a numbered menu |
+| `RsaCtfTool` *(optional)* | unlocks all 58 attacks | else the offline engine is used |
+
+Verify your install at any time with `./run_tests.sh` (expect a long list of `PASS` lines).
+
+---
+
+## Repository layout
+
+```
+CertForge/
+├── toolkit.sh              # interactive menu (main entry point)
+├── offline_dry_run.sh      # full pipeline, non-interactive, offline
+├── run_tests.sh            # 115-check automated suite
+├── bootstrap.sh            # self-extracting repo generator
+├── certforge_report.py     # add-on HTML + JSONL reporter
+├── POCKET_MANUAL.md        # quick start
+├── FULL_MANUAL.md          # complete manual + crypto field guide
+├── lib/      -> attacks.sh, banner.sh
+├── lab/      -> make_weak_lab.sh        (the deliberately-weak CA generator)
+├── tools/    -> rsa_recover.py, fermat_attack.py, banner.py
+├── tests/    -> it_test.py              (PTY interactive-menu test)
+└── images/   -> screenshots
 ```
 
-Menu:
+---
 
-- **[s] Select attack(s)** — a dropdown of every RsaCtfTool attack, grouped by
-  the weakness it targets. Pick one, several (comma-separated / TAB in fzf), or
-  `all`. Entries marked `*` recover a **private key from the public key alone**,
-  i.e. the ones actually useful for forging a cert. Install
-  [`fzf`](https://github.com/junegunn/fzf) for a fuzzy multi-select; otherwise a
-  numbered menu is used.
-- **[l] List the catalogue** — the same list, printed.
-- **[b] Full flow** — fetch a target's chain, identify the CA, recover its key
-  with the selected attack(s), forge a client cert, test mTLS.
-- **[c] Forge from existing certs** — same, but using `root_ca.pem` /
-  `web_ca.pem` already in the working directory (e.g. produced by the lab).
-- **[a] Scan/clean artifacts** — list and optionally delete the local files the
-  tool creates.
+## Disclaimer
 
-Non-interactive attack selection:
+CertForge is an educational and CTF tool. The cryptanalysis it performs is standard and textbook,
+and it provides no real-world offensive uplift — it succeeds only against keys with a deliberately
+planted weakness and is tested to fail on strong keys. You are responsible for where you point it:
+use it only on systems you own or are explicitly authorised to test.
 
-```bash
-ATTACKS=fermat ./toolkit.sh          # pin a single attack
-ATTACKS=fermat,roca,smallq ./toolkit.sh
-DEBUG=1 ./toolkit.sh                 # show RsaCtfTool stderr live
-```
-
-## Wiring in RsaCtfTool
-
-The toolkit drives the real [RsaCtfTool](https://github.com/RsaCtfTool/RsaCtfTool)
-for the attack catalogue. It looks for `RsaCtfTool.py` next to `toolkit.sh`, on
-`PATH`, or via `$RSACTFTOOL`. The easy way:
-
-```bash
-ln -s /root/RsaCtfTool/RsaCtfTool.py ./RsaCtfTool.py
-```
-
-If RsaCtfTool isn't found, the toolkit falls back to `tools/rsa_recover.py`,
-which covers the classic key-recovery attacks (see the table above).
-
-## Attack groups (what each bucket exploits)
-
-- **Close primes** (`fermat`, `hart`, `lehman`, `londahl`, `kraitchik`) — p and q
-  too near √n.
-- **General factoring** (`pollard_rho`/`brent`, `pollard_p_1`, `williams_pp1`,
-  `ecm`/`ecm2`, `qs`/`siqs`/`SQUFOF`/`dixon`, …) — a small/smooth/moderate factor;
-  QS/ECM are slow, last-resort.
-- **Small private exponent** (`wiener`, `boneh_durfee`, `smallfraction`,
-  `small_crt_exp`) — tiny d.
-- **Small/structured e or partial info** (`cube_root`, `highandlowbitsequal`,
-  `partial_d`/`partial_q`, `smallq`, `comfact_cn`).
-- **GCD vs known/structured primes** (`factordb`*, `wolframalpha`*,
-  `pastctfprimes`, `rapid7primes`, `system_primes_gcd`, the `*_pm1_gcd` family) —
-  *needs network for the starred ones.
-- **Special-form / known-vuln** (`roca`, `neca`, `qicheng`, `mersenne_primes`,
-  `pisano_period`).
-- **Utility** (`nullattack`, `nonRSA`).
-- **Multi-key** (`common_factors` = batch-GCD across certs; `hastads`,
-  `same_n_huge_e`, `common_modulus_related_message` = same-/related-modulus
-  message recovery) — need ≥2 keys, and the message ones need ciphertext.
-
-Only the **KEY-from-public-key-alone** attacks (`*` in the menu) help with cert
-forging; the `MSG` ones recover plaintext and are listed for completeness.
-
-## Real-world caveat
-
-A live `openssl s_client -showcerts` usually returns leaf + intermediate(s) but
-**not** the root, so the `[b]` flow may not find a self-signed root in the
-fetched chain. In practice you'd attack the intermediate (which is served) or
-supply the root out-of-band. The lab includes the root so the offline flow
-completes.
+<p align="center"><sub>CertForge · PsypherLabs · v1.0.0 — Lab / CTF use only.</sub></p>
